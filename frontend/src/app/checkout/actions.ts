@@ -1,7 +1,8 @@
 "use server";
 
-import { medusaClient } from "@/lib/medusa/client";
 import { cookies } from "next/headers";
+
+const MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000";
 
 export async function getCart() {
   try {
@@ -12,8 +13,16 @@ export async function getCart() {
       return { error: "No cart found" };
     }
 
-    const response = await medusaClient.carts.retrieve(cartId);
-    return { cart: response.cart };
+    const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}`, {
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return { cart: data.cart };
   } catch (error) {
     console.error("Error fetching cart:", error);
     return { error: "Failed to fetch cart" };
@@ -37,19 +46,31 @@ export async function updateCartAddress(formData: {
       return { error: "No cart found" };
     }
 
-    const response = await medusaClient.carts.update(cartId, {
-      shipping_address: {
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        email: formData.email,
-        address: formData.address,
-        city: formData.city,
-        postal_code: formData.postal_code,
-        country_code: formData.country_code,
+    const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
       },
+      body: JSON.stringify({
+        shipping_address: {
+          first_name: formData.first_name,
+          last_name: formData.last_name,
+          email: formData.email,
+          address: formData.address,
+          city: formData.city,
+          postal_code: formData.postal_code,
+          country_code: formData.country_code,
+        },
+      }),
     });
 
-    return { cart: response.cart };
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return { cart: data.cart };
   } catch (error) {
     console.error("Error updating cart address:", error);
     return { error: "Failed to update shipping address" };
@@ -65,8 +86,16 @@ export async function getShippingMethods() {
       return { error: "No cart found" };
     }
 
-    const response = await medusaClient.carts.shippingOptions.list(cartId);
-    return { shippingMethods: response.shipping_options || [] };
+    const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/shipping-options`, {
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return { shippingMethods: data.shipping_options || [] };
   } catch (error) {
     console.error("Error fetching shipping methods:", error);
     return { error: "Failed to fetch shipping methods" };
@@ -82,11 +111,23 @@ export async function setShippingMethod(shippingMethodId: string) {
       return { error: "No cart found" };
     }
 
-    const response = await medusaClient.carts.shippingOptions.set(cartId, {
-      option_id: shippingMethodId,
+    const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/shipping-options`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        option_id: shippingMethodId,
+      }),
     });
 
-    return { cart: response.cart };
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return { cart: data.cart };
   } catch (error) {
     console.error("Error setting shipping method:", error);
     return { error: "Failed to set shipping method" };
@@ -102,13 +143,25 @@ export async function initiatePayment() {
       return { error: "No cart found" };
     }
 
-    const response = await medusaClient.carts.payment.initiate(cartId, {
-      provider_id: "stripe",
+    const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/payment-sessions`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        provider_id: "stripe",
+      }),
     });
 
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
     return { 
-      paymentSession: response.payment_session,
-      cart: response.cart 
+      paymentSession: data.payment_session,
+      cart: data.cart 
     };
   } catch (error) {
     console.error("Error initiating payment:", error);
@@ -125,9 +178,17 @@ export async function completeOrder() {
       return { error: "No cart found" };
     }
 
-    const response = await medusaClient.carts.complete(cartId);
+    const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/complete`, {
+      method: "POST",
+      credentials: "include",
+    });
 
-    return { order: response.order };
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+
+    const data = await response.json();
+    return { order: data.order || data.cart };
   } catch (error) {
     console.error("Error completing order:", error);
     return { error: "Failed to complete order" };
