@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { validateAddress, validateShippingMethodId, validateQuantity, validateVariantId } from "@/lib/validation";
 
 const MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000";
 
@@ -39,6 +40,12 @@ export async function updateCartAddress(formData: {
   country_code: string;
 }) {
   try {
+    // Validate and sanitize input
+    const validation = validateAddress(formData);
+    if (!validation.valid) {
+      return { error: "Invalid address data", details: validation.errors };
+    }
+
     const cookieStore = await cookies();
     const cartId = cookieStore.get("cartId")?.value;
 
@@ -53,15 +60,7 @@ export async function updateCartAddress(formData: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        shipping_address: {
-          first_name: formData.first_name,
-          last_name: formData.last_name,
-          email: formData.email,
-          address: formData.address,
-          city: formData.city,
-          postal_code: formData.postal_code,
-          country_code: formData.country_code,
-        },
+        shipping_address: validation.sanitized,
       }),
     });
 
@@ -104,6 +103,12 @@ export async function getShippingMethods() {
 
 export async function setShippingMethod(shippingMethodId: string) {
   try {
+    // Validate shipping method ID
+    const validation = validateShippingMethodId(shippingMethodId);
+    if (!validation.valid) {
+      return { error: validation.error };
+    }
+
     const cookieStore = await cookies();
     const cartId = cookieStore.get("cartId")?.value;
 
@@ -118,7 +123,7 @@ export async function setShippingMethod(shippingMethodId: string) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        option_id: shippingMethodId,
+        option_id: shippingMethodId.trim(),
       }),
     });
 

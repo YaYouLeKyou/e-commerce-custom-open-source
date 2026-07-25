@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import React from "react";
 import { toast } from "@/components/ui/toast";
+import { validateVariantId, validateQuantity } from "@/lib/validation";
 
 const MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000";
 
@@ -52,7 +53,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       
       const data = await response.json();
-      const cartItems: CartItem[] = data.cart?.items?.map((item: any) => ({
+      const cartItems: CartItem[] = data.cart?.items?.map((item: { 
+        id: string; 
+        variant_id?: string; 
+        product_id?: string; 
+        title?: string; 
+        thumbnail?: string; 
+        quantity?: number; 
+        unit_price?: number; 
+        total?: number;
+      }) => ({
         id: item.id,
         variant_id: item.variant_id || "",
         product_id: item.product_id || "",
@@ -109,11 +119,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addToCart = async (variantId: string, quantity: number = 1) => {
     try {
+      // Validate inputs
+      const variantValidation = validateVariantId(variantId);
+      if (!variantValidation.valid) {
+        toast.add({
+          type: "error",
+          title: "Erreur",
+          description: variantValidation.error,
+        });
+        return;
+      }
+
+      const quantityValidation = validateQuantity(quantity);
+      if (!quantityValidation.valid) {
+        toast.add({
+          type: "error",
+          title: "Erreur",
+          description: quantityValidation.error,
+        });
+        return;
+      }
+
       setIsLoading(true);
       let currentCartId = cartId;
 
       if (!currentCartId) {
         currentCartId = await createCart();
+        if (!currentCartId) return;
       }
 
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${currentCartId}/line-items`, {
@@ -123,8 +155,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          variant_id: variantId,
-          quantity,
+          variant_id: variantId.trim(),
+          quantity: quantityValidation.value,
         }),
       });
 
@@ -187,6 +219,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const updateQuantity = async (lineItemId: string, quantity: number) => {
     try {
       if (!cartId) return;
+      
+      // Validate quantity
+      const quantityValidation = validateQuantity(quantity);
+      if (!quantityValidation.valid) {
+        toast.add({
+          type: "error",
+          title: "Erreur",
+          description: quantityValidation.error,
+        });
+        return;
+      }
+
       setIsLoading(true);
       
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/line-items/${lineItemId}`, {
@@ -196,7 +240,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          quantity,
+          quantity: quantityValidation.value,
         }),
       });
 
