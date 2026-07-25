@@ -3,14 +3,22 @@ import { ProductCard } from "@/components/product-card";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/context/cart-context";
 import { formatPrice } from "@/lib/medusa/products";
-import { ShoppingCart, Check } from "lucide-react";
+import { ShoppingCart, Check, ChevronLeft } from "lucide-react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import React from "react";
+
+interface ProductOption {
+  id: string;
+  title: string;
+  values: { id: string; value: string }[];
+}
 
 interface Variant {
   id: string;
   title?: string;
+  options?: { option_id: string; value: string }[];
   prices?: { amount: number; currency_code: string }[];
 }
 
@@ -36,34 +44,21 @@ export default async function ProductPage({ params }: { params: { handle: string
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {/* Breadcrumb */}
+      <div className="mb-6">
+        <Link 
+          href="/products" 
+          className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ChevronLeft className="h-4 w-4 mr-1" />
+          Retour aux produits
+        </Link>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Galerie d'images */}
-        <div className="space-y-4">
-          <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
-            <Image
-              src={images[0]?.url || "/placeholder.png"}
-              alt={product.title}
-              fill
-              className="object-cover"
-              priority
-            />
-          </div>
-          {images.length > 1 && (
-            <div className="grid grid-cols-4 gap-4">
-              {images.slice(0, 4).map((image, index) => (
-                <div key={index} className="relative aspect-square rounded-md overflow-hidden bg-muted">
-                  <Image
-                    src={image.url}
-                    alt={`${product.title} ${index + 1}`}
-                    fill
-                    className="object-cover"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
+        <ProductGallery images={images} productTitle={product.title} />
+        
         {/* Informations produit */}
         <div className="flex flex-col">
           <h1 className="text-3xl md:text-4xl font-bold mb-4">{product.title}</h1>
@@ -89,10 +84,10 @@ export default async function ProductPage({ params }: { params: { handle: string
                 {product.variants.map((variant) => (
                   <div
                     key={variant.id}
-                    className={`p-4 border rounded-md cursor-pointer transition-colors ${
+                    className={`p-4 border rounded-md cursor-pointer transition-all ${
                       selectedVariant?.id === variant.id
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-primary/50"
+                        ? "border-primary bg-primary/5 shadow-sm"
+                        : "border-border hover:border-primary/50 hover:shadow-sm"
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -159,6 +154,60 @@ export default async function ProductPage({ params }: { params: { handle: string
         <h2 className="text-2xl font-bold mb-6">Vous aimerez aussi</h2>
         <RelatedProducts currentHandle={product.handle} />
       </section>
+    </div>
+  );
+}
+
+// Client Component pour la galerie d'images
+function ProductGallery({ images, productTitle }: { images: { url: string }[]; productTitle: string }) {
+  const [selectedImage, setSelectedImage] = React.useState(0);
+
+  if (images.length === 0) {
+    return (
+      <div className="space-y-4">
+        <div className="relative aspect-square rounded-lg overflow-hidden bg-muted flex items-center justify-center">
+          <p className="text-muted-foreground">Image non disponible</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Image principale */}
+      <div className="relative aspect-square rounded-lg overflow-hidden bg-muted">
+        <Image
+          src={images[selectedImage]?.url || "/placeholder.png"}
+          alt={`${productTitle} ${selectedImage + 1}`}
+          fill
+          className="object-cover"
+          priority
+        />
+      </div>
+      
+      {/* Miniatures */}
+      {images.length > 1 && (
+        <div className="grid grid-cols-4 gap-4">
+          {images.slice(0, 4).map((image, index) => (
+            <button
+              key={index}
+              onClick={() => setSelectedImage(index)}
+              className={`relative aspect-square rounded-md overflow-hidden bg-muted transition-all ${
+                selectedImage === index
+                  ? "ring-2 ring-primary ring-offset-2"
+                  : "hover:ring-2 hover:ring-primary/50 hover:ring-offset-2"
+              }`}
+            >
+              <Image
+                src={image.url}
+                alt={`${productTitle} ${index + 1}`}
+                fill
+                className="object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

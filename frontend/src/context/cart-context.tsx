@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 import React from "react";
 import { medusaClient } from "@/lib/medusa/client";
+import { toast } from "@/components/ui/toast";
 
 interface CartItem {
   id: string;
@@ -113,9 +114,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       if (currentCartId) {
         await loadCart(currentCartId);
+        toast.add({
+          type: "success",
+          title: "Produit ajouté",
+          description: "Le produit a été ajouté à votre panier",
+        });
       }
     } catch (error) {
       console.error("Error adding to cart:", error);
+      toast.add({
+        type: "error",
+        title: "Erreur",
+        description: "Impossible d'ajouter le produit au panier",
+      });
       throw error;
     } finally {
       setIsLoading(false);
@@ -129,9 +140,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       await medusaClient.carts.lineItems.delete(cartId, lineItemId);
       if (cartId) {
         await loadCart(cartId);
+        toast.add({
+          type: "info",
+          title: "Produit retiré",
+          description: "Le produit a été retiré de votre panier",
+        });
       }
     } catch (error) {
       console.error("Error removing from cart:", error);
+      toast.add({
+        type: "error",
+        title: "Erreur",
+        description: "Impossible de retirer le produit du panier",
+      });
       throw error;
     } finally {
       setIsLoading(false);
@@ -147,9 +168,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       });
       if (cartId) {
         await loadCart(cartId);
+        if (quantity === 0) {
+          toast.add({
+            type: "info",
+            title: "Produit retiré",
+            description: "Le produit a été retiré de votre panier",
+          });
+        }
       }
     } catch (error) {
       console.error("Error updating quantity:", error);
+      toast.add({
+        type: "error",
+        title: "Erreur",
+        description: "Impossible de mettre à jour la quantité",
+      });
       throw error;
     } finally {
       setIsLoading(false);
