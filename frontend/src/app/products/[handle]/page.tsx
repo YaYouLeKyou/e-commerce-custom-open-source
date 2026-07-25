@@ -9,17 +9,14 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import React from "react";
 
-interface ProductOption {
-  id: string;
-  title: string;
-  values: { id: string; value: string }[];
-}
-
 interface Variant {
   id: string;
   title?: string;
   options?: { option_id: string; value: string }[];
   prices?: { amount: number; currency_code: string }[];
+  inventory?: {
+    inventory_quantity?: number;
+  };
 }
 
 // Générer les params statiques pour tous les produits
@@ -30,6 +27,7 @@ export async function generateStaticParams() {
   }));
 }
 
+// Server Component - fetch data
 export default async function ProductPage({ params }: { params: { handle: string } }) {
   const product = await getProductByHandle(params.handle);
 
@@ -37,10 +35,39 @@ export default async function ProductPage({ params }: { params: { handle: string
     notFound();
   }
 
-  const selectedVariant = product.variants?.[0] as Variant | undefined;
+  return <ProductPageClient product={product} />;
+}
+
+// Client Component - handle interactivity
+function ProductPageClient({ product }: { product: Product }) {
+  "use client";
+  
+  const { addToCart, isLoading } = useCart();
+  const [selectedVariantId, setSelectedVariantId] = React.useState<string>(
+    product.variants?.[0]?.id || ""
+  );
+  const [added, setAdded] = React.useState(false);
+
+  const selectedVariant = product.variants?.find((v) => v.id === selectedVariantId) as Variant | undefined;
   const price = selectedVariant?.prices?.[0];
   const formattedPrice = price ? formatPrice(price.amount, price.currency_code) : "Prix non disponible";
   const images = product.images || (product.thumbnail ? [{ url: product.thumbnail }] : []);
+
+  const handleVariantChange = (variantId: string) => {
+    setSelectedVariantId(variantId);
+  };
+
+  const handleAddToCart = async () => {
+    if (!selectedVariant?.id) return;
+    
+    try {
+      await addToCart(selectedVariant.id, 1);
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    } catch (error) {
+      console.error("Error adding to cart:", error);
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -84,8 +111,9 @@ export default async function ProductPage({ params }: { params: { handle: string
                 {product.variants.map((variant) => (
                   <div
                     key={variant.id}
+                    onClick={() => handleVariantChange(variant.id)}
                     className={`p-4 border rounded-md cursor-pointer transition-all ${
-                      selectedVariant?.id === variant.id
+                      selectedVariantId === variant.id
                         ? "border-primary bg-primary/5 shadow-sm"
                         : "border-border hover:border-primary/50 hover:shadow-sm"
                     }`}
@@ -99,7 +127,7 @@ export default async function ProductPage({ params }: { params: { handle: string
                           </p>
                         )}
                       </div>
-                      {selectedVariant?.id === variant.id && (
+                      {selectedVariantId === variant.id && (
                         <Check className="h-5 w-5 text-primary" />
                       )}
                     </div>
@@ -144,7 +172,24 @@ export default async function ProductPage({ params }: { params: { handle: string
             </div>
 
             {/* Bouton Ajouter au panier */}
-            <AddToCartButton product={product} variant={selectedVariant} />
+            <Button
+              size="lg"
+              className="w-full"
+              onClick={handleAddToCart}
+              disabled={isLoading || !selectedVariant?.id}
+            >
+              {added ? (
+                <>
+                  <Check className="mr-2 h-5 w-5" />
+                  Ajouté au panier
+                </>
+              ) : (
+                <>
+                  <ShoppingCart className="mr-2 h-5 w-5" />
+                  Ajouter au panier
+                </>
+              )}
+            </Button>
           </div>
         </div>
       </div>
@@ -209,50 +254,6 @@ function ProductGallery({ images, productTitle }: { images: { url: string }[]; p
         </div>
       )}
     </div>
-  );
-}
-
-// Client Component pour le bouton Ajouter au panier
-function AddToCartButton({ product, variant }: { 
-  product: Product; 
-  variant?: Variant 
-}) {
-  "use client";
-  
-  const { addToCart, isLoading } = useCart();
-  const [added, setAdded] = React.useState(false);
-
-  const handleAddToCart = async () => {
-    if (!variant?.id) return;
-    
-    try {
-      await addToCart(variant.id, 1);
-      setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
-    } catch (error) {
-      console.error("Error adding to cart:", error);
-    }
-  };
-
-  return (
-    <Button
-      size="lg"
-      className="w-full"
-      onClick={handleAddToCart}
-      disabled={isLoading || !variant?.id}
-    >
-      {added ? (
-        <>
-          <Check className="mr-2 h-5 w-5" />
-          Ajouté au panier
-        </>
-      ) : (
-        <>
-          <ShoppingCart className="mr-2 h-5 w-5" />
-          Ajouter au panier
-        </>
-      )}
-    </Button>
   );
 }
 
