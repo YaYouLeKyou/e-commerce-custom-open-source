@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -44,14 +45,36 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  asChild = false,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & {
+  asChild?: boolean
+}) {
+  if (asChild && React.isValidElement(children)) {
+    const childProps = (children as React.ReactElement<Record<string, unknown>>).props as Record<string, unknown>
+    const childClassName = cn(buttonVariants({ variant, size, className }), childProps.className as string | undefined)
+    
+    // Use React.createElement to recreate element with merged className
+    // This avoids TypeScript issues with cloneElement
+    // @ts-expect-error - createElement accepts className for DOM elements
+    return React.createElement(
+      children.type,
+      {
+        ...children.props,
+        className: childClassName,
+      }
+    )
+  }
+
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {children}
+    </ButtonPrimitive>
   )
 }
 

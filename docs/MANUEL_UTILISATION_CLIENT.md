@@ -1,3 +1,4 @@
+
 # 🛍️ Guide d'utilisation du site e-commerce
 
 > **Bienvenue !**  

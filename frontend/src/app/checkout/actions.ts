@@ -4,6 +4,12 @@ import { cookies } from "next/headers";
 import { validateAddress, validateShippingMethodId, validateQuantity, validateVariantId } from "@/lib/validation";
 
 const MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000";
+const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "";
+
+const defaultHeaders = {
+  "Content-Type": "application/json",
+  "x-publishable-api-key": PUBLISHABLE_KEY,
+};
 
 export async function getCart() {
   try {
@@ -15,6 +21,7 @@ export async function getCart() {
     }
 
     const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}`, {
+      headers: defaultHeaders,
       credentials: "include",
     });
 
@@ -55,10 +62,8 @@ export async function updateCartAddress(formData: {
 
     const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}`, {
       method: "POST",
+      headers: defaultHeaders,
       credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify({
         shipping_address: validation.sanitized,
       }),
@@ -86,6 +91,7 @@ export async function getShippingMethods() {
     }
 
     const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/shipping-options`, {
+      headers: defaultHeaders,
       credentials: "include",
     });
 
@@ -118,10 +124,8 @@ export async function setShippingMethod(shippingMethodId: string) {
 
     const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/shipping-options`, {
       method: "POST",
+      headers: defaultHeaders,
       credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify({
         option_id: shippingMethodId.trim(),
       }),
@@ -150,10 +154,8 @@ export async function initiatePayment() {
 
     const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/payment-sessions`, {
       method: "POST",
+      headers: defaultHeaders,
       credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-      },
       body: JSON.stringify({
         provider_id: "stripe",
       }),
@@ -185,6 +187,7 @@ export async function completeOrder() {
 
     const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/complete`, {
       method: "POST",
+      headers: defaultHeaders,
       credentials: "include",
     });
 

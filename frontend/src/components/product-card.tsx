@@ -1,26 +1,37 @@
 import Image from "next/image";
 import { ShoppingCart } from "lucide-react";
-import { formatPrice, type Product } from "@/lib/medusa/products";
+import { formatPrice, extractPrice, type Product } from "@/lib/medusa/products";
 
 interface ProductCardProps {
   product: Product;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const imageUrl = product.thumbnail || product.images?.[0]?.url || "/placeholder.png";
-  const price = product.variants?.[0]?.prices?.[0];
-  const formattedPrice = price ? formatPrice(price.amount, price.currency_code) : "Prix non disponible";
+  // Use thumbnail first, then first image, then placeholder
+  const imageUrl = product.thumbnail || product.images?.[0]?.url || "/placeholder.svg";
+  const { amount, currency_code } = extractPrice(product);
+  const formattedPrice = formatPrice(amount, currency_code);
 
+  const isExternalImage = imageUrl.startsWith("http://") || imageUrl.startsWith("https://");
+  
   return (
     <div className="group relative rounded-lg border bg-card text-card-foreground shadow-sm transition-all hover:shadow-md">
       <div className="relative aspect-square overflow-hidden rounded-t-lg bg-muted">
-        <Image
-          src={imageUrl}
-          alt={product.title}
-          fill
-          className="object-cover transition-transform group-hover:scale-105"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-        />
+        {isExternalImage ? (
+          <img
+            src={imageUrl}
+            alt={product.title || "Product image"}
+            className="object-cover transition-transform group-hover:scale-105 w-full h-full"
+          />
+        ) : (
+          <Image
+            src={imageUrl}
+            alt={product.title || "Product image"}
+            fill
+            className="object-cover transition-transform group-hover:scale-105"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          />
+        )}
       </div>
 
       <div className="p-4">

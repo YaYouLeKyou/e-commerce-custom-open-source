@@ -1,0 +1,23 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { ReactNode } from "react";
+
+interface ClientOnlyProps {
+  children: ReactNode;
+  fallback?: ReactNode;
+}
+
+export function ClientOnly({ children, fallback }: ClientOnlyProps) {
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+  }, []);
+
+  if (!hasMounted) {
+    return fallback || null;
+  }
+
+  return <>{children}</>;
+}

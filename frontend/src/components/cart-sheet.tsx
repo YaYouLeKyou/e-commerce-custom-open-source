@@ -51,12 +51,28 @@ export function CartSheet() {
                 {items.map((item) => (
                   <div key={item.id} className="flex gap-4 border-b pb-4 last:border-b-0">
                     <div className="relative w-20 h-20 rounded-md overflow-hidden bg-muted flex-shrink-0">
-                      <Image
-                        src={item.thumbnail || "/placeholder.png"}
-                        alt={item.title}
-                        fill
-                        className="object-cover"
-                      />
+                      {item.thumbnail?.startsWith("http") ? (
+                        <img
+                          src={item.thumbnail}
+                          alt={item.title || "Product image"}
+                          className="object-cover w-full h-full"
+                        />
+                      ) : item.thumbnail ? (
+                        <Image
+                          src={item.thumbnail}
+                          alt={item.title || "Product image"}
+                          fill
+                          className="object-cover"
+                        />
+                      ) : (
+                        <Image
+                          src="/placeholder.svg"
+                          alt="No image"
+                          width={80}
+                          height={80}
+                          className="object-cover"
+                        />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">

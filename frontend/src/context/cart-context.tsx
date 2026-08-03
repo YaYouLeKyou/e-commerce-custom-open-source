@@ -6,6 +6,12 @@ import { toast } from "@/components/ui/toast";
 import { validateVariantId, validateQuantity } from "@/lib/validation";
 
 const MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000";
+const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "";
+
+const defaultHeaders = {
+  "Content-Type": "application/json",
+  "x-publishable-api-key": PUBLISHABLE_KEY,
+};
 
 interface CartItem {
   id: string;
@@ -45,6 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       setIsLoading(true);
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${id}`, {
+        headers: defaultHeaders,
         credentials: "include",
       });
       
@@ -95,6 +102,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try {
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts`, {
         method: "POST",
+        headers: defaultHeaders,
         credentials: "include",
       });
       
@@ -150,10 +158,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${currentCartId}/line-items`, {
         method: "POST",
+        headers: defaultHeaders,
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           variant_id: variantId.trim(),
           quantity: quantityValidation.value,
@@ -190,6 +196,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/line-items/${lineItemId}`, {
         method: "DELETE",
+        headers: defaultHeaders,
         credentials: "include",
       });
 
@@ -235,10 +242,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       
       const response = await fetch(`${MEDUSA_BACKEND_URL}/store/carts/${cartId}/line-items/${lineItemId}`, {
         method: "POST",
+        headers: defaultHeaders,
         credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           quantity: quantityValidation.value,
         }),
